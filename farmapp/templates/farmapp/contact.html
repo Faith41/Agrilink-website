@@ -1,0 +1,14 @@
+{% extends 'farmapp/base.html' %}
+{% block title %}Contact - AgriLink{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Contact Us</h2>
+    <p>Email: agrilink@gmail.com | Phone: +254 712 345 678 | Location: Nairobi, Kenya</p>
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-success">Send Message</button>
+    </form>
+</div>
+{% endblock %}

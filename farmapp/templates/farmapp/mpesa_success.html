@@ -1,0 +1,11 @@
+{% extends 'farmapp/base.html' %}
+{% block title %}Payment Successful - AgriLink{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h2>Payment Successful</h2>
+  <p>Order #{{ order.id }} has been marked as paid.</p>
+  <p>MPESA Receipt: {{ order.mpesa_receipt }}</p>
+  <a href="{% url 'homepage' %}" class="btn btn-success">Continue Shopping</a>
+</div>
+{% endblock %}

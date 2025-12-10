@@ -1,0 +1,12 @@
+{% extends 'farmapp/base.html' %}
+{% block title %}MPESA Not Configured - AgriLink{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h2>MPESA Not Configured</h2>
+  <p>The MPESA Daraja credentials are not configured. For demo purposes you can simulate a payment.</p>
+  <p>Order: #{{ order.id }} — Total: {{ order.total }}</p>
+  <a href="{% url 'mpesa_simulate' order.id %}" class="btn btn-primary">Simulate Payment (DEV)</a>
+  <a href="{% url 'homepage' %}" class="btn btn-secondary">Return Home</a>
+</div>
+{% endblock %}

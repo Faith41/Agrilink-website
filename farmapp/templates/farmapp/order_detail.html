@@ -1,0 +1,141 @@
+{% extends 'farmapp/base.html' %}
+{% load static %}
+
+{% block title %}Order #{{ order.id }} - AgriLink{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h3 class="mb-0">Order #{{ order.id }}</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5>Order Information</h5>
+                            <p class="mb-1"><strong>Date:</strong> {{ order.created|date:"F d, Y H:i" }}</p>
+                            <p class="mb-1"><strong>Status:</strong> 
+                                <span class="badge 
+                                    {% if order.status == 'delivered' %}bg-success
+                                    {% elif order.status == 'shipped' %}bg-primary
+                                    {% elif order.status == 'processing' %}bg-info
+                                    {% elif order.status == 'confirmed' %}bg-success
+                                    {% elif order.status == 'placed' %}bg-warning
+                                    {% elif order.status == 'paid' %}bg-success
+                                    {% elif order.status == 'pending_payment' %}bg-warning
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </p>
+                            {% if order.mpesa_receipt %}
+                            <p class="mb-1"><strong>M-PESA Receipt:</strong> {{ order.mpesa_receipt }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Customer Details</h5>
+                            <p class="mb-1"><strong>Name:</strong> {{ order.user.first_name }} {{ order.user.last_name }}</p>
+                            <p class="mb-1"><strong>Username:</strong> {{ order.user.username }}</p>
+                            {% if order.user.email %}
+                            <p class="mb-1"><strong>Email:</strong> {{ order.user.email }}</p>
+                            {% endif %}
+                            {% if order.customer_phone %}
+                            <p class="mb-1"><strong>Phone:</strong> {{ order.customer_phone }}</p>
+                            {% endif %}
+                            {% if order.delivery_location %}
+                            <p class="mb-1"><strong>Delivery Location:</strong> {{ order.delivery_location }}</p>
+                            {% endif %}
+                            <p class="mb-1"><strong>Payment Method:</strong> 
+                                <span class="badge {% if order.payment_method == 'mpesa' %}bg-success{% else %}bg-info{% endif %}">
+                                    {{ order.get_payment_method_display }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <h5 class="mb-3">Order Items</h5>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Price</th>
+                                    <th>Quantity</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                <tr>
+                                    <td>{{ item.product.name }}</td>
+                                    <td>Ksh {{ item.price|floatformat:2 }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>Ksh {{ item.price|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="3" class="text-end">Total:</th>
+                                    <th>Ksh {{ order.total|floatformat:2 }}</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="mt-4">
+                        <a href="{% url 'my_orders' %}" class="btn btn-secondary">Back to My Orders</a>
+                        {% if user.is_staff and order.status != 'canceled' and order.status != 'delivered' %}
+                        <div class="dropdown d-inline">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                Update Order Status
+                            </button>
+                            <ul class="dropdown-menu">
+                                {% if order.status == 'placed' %}
+                                <li><a class="dropdown-item" href="#" onclick="updateOrderStatus({{ order.id }}, 'confirmed')">Confirm Order</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="updateOrderStatus({{ order.id }}, 'canceled')">Cancel Order</a></li>
+                                {% elif order.status == 'confirmed' %}
+                                <li><a class="dropdown-item" href="#" onclick="updateOrderStatus({{ order.id }}, 'processing')">Start Processing</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="updateOrderStatus({{ order.id }}, 'canceled')">Cancel Order</a></li>
+                                {% elif order.status == 'processing' %}
+                                <li><a class="dropdown-item" href="#" onclick="updateOrderStatus({{ order.id }}, 'shipped')">Mark as Shipped</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="updateOrderStatus({{ order.id }}, 'canceled')">Cancel Order</a></li>
+                                {% elif order.status == 'shipped' %}
+                                <li><a class="dropdown-item" href="#" onclick="updateOrderStatus({{ order.id }}, 'delivered')">Mark as Delivered</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        
+                        <script>
+                        function updateOrderStatus(orderId, status) {
+                            if (confirm('Are you sure you want to update this order status?')) {
+                                const form = document.createElement('form');
+                                form.method = 'POST';
+                                form.action = `/orders/${orderId}/update-status/`;
+                                
+                                const csrfInput = document.createElement('input');
+                                csrfInput.type = 'hidden';
+                                csrfInput.name = 'csrfmiddlewaretoken';
+                                csrfInput.value = '{{ csrf_token }}';
+                                
+                                const statusInput = document.createElement('input');
+                                statusInput.type = 'hidden';
+                                statusInput.name = 'status';
+                                statusInput.value = status;
+                                
+                                form.appendChild(csrfInput);
+                                form.appendChild(statusInput);
+                                document.body.appendChild(form);
+                                form.submit();
+                            }
+                        }
+                        </script>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

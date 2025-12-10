@@ -1,0 +1,19 @@
+{% extends 'farmapp/base.html' %}
+{% block title %}MPESA Payment Pending - AgriLink{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h2>Payment Pending</h2>
+  <p>Order #{{ order.id }} is awaiting payment.</p>
+  <p>Total: {{ order.total }}</p>
+  {% if response %}
+  <pre>{{ response|safe }}</pre>
+  {% endif %}
+  <p>For demo you can simulate payment below (development only).</p>
+  <form method="post" action="{% url 'mpesa_simulate' order.id %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Simulate Payment</button>
+    <a href="{% url 'homepage' %}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

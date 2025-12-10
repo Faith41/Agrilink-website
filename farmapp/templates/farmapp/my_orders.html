@@ -1,0 +1,58 @@
+{% extends 'farmapp/base.html' %}
+{% load static %}
+
+{% block title %}My Orders - AgriLink{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4">My Orders</h2>
+    
+    {% if orders %}
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-success">
+                <tr>
+                    <th>Order #</th>
+                    <th>Date</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>#{{ order.id }}</td>
+                    <td>{{ order.created|date:"M d, Y" }}</td>
+                    <td>{{ order.items.count }} item(s)</td>
+                    <td>Ksh {{ order.total|floatformat:2 }}</td>
+                    <td>
+                        <span class="badge 
+                            {% if order.status == 'delivered' %}bg-success
+                            {% elif order.status == 'shipped' %}bg-primary
+                            {% elif order.status == 'processing' %}bg-info
+                            {% elif order.status == 'confirmed' %}bg-success
+                            {% elif order.status == 'placed' %}bg-warning
+                            {% elif order.status == 'paid' %}bg-success
+                            {% elif order.status == 'pending_payment' %}bg-warning
+                            {% else %}bg-danger{% endif %}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{% url 'order_detail' order.id %}" class="btn btn-sm btn-primary">View Details</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <h5>No orders yet</h5>
+        <p>You haven't placed any orders. <a href="{% url 'homepage' %}">Start shopping now!</a></p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends 'farmapp/base.html' %}
+{% load static %}
+
+{% block title %}All Orders - Admin - AgriLink{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4">All Orders (Admin)</h2>
+    {% csrf_token %}
+    
+    {% if orders %}
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>Order #</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>#{{ order.id }}</td>
+                    <td>
+                        {{ order.user.first_name }} {{ order.user.last_name }}<br>
+                        <small class="text-muted">{{ order.user.username }}</small>
+                    </td>
+                    <td>{{ order.created|date:"M d, Y H:i" }}</td>
+                    <td>{{ order.items.count }} item(s)</td>
+                    <td>Ksh {{ order.total|floatformat:2 }}</td>
+                    <td>
+                        <span class="badge {% if order.payment_method == 'mpesa' %}bg-success{% else %}bg-info{% endif %}">
+                            {{ order.get_payment_method_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge 
+                            {% if order.status == 'delivered' %}bg-success
+                            {% elif order.status == 'shipped' %}bg-primary
+                            {% elif order.status == 'processing' %}bg-info
+                            {% elif order.status == 'confirmed' %}bg-success
+                            {% elif order.status == 'placed' %}bg-warning
+                            {% elif order.status == 'paid' %}bg-success
+                            {% elif order.status == 'pending_payment' %}bg-warning
+                            {% else %}bg-danger{% endif %}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{% url 'order_detail' order.id %}" class="btn btn-sm btn-primary">View</a>
+                        {% if order.status != 'canceled' and order.status != 'delivered' %}
+                        <div class="dropdown d-inline">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                Update Status
+                            </button>
+                            <ul class="dropdown-menu">
+                                {% if order.status == 'placed' %}
+                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ order.id }}, 'confirmed')">Confirm Order</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ order.id }}, 'canceled')">Cancel Order</a></li>
+                                {% elif order.status == 'confirmed' %}
+                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ order.id }}, 'processing')">Start Processing</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ order.id }}, 'canceled')">Cancel Order</a></li>
+                                {% elif order.status == 'processing' %}
+                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ order.id }}, 'shipped')">Mark as Shipped</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ order.id }}, 'canceled')">Cancel Order</a></li>
+                                {% elif order.status == 'shipped' %}
+                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ order.id }}, 'delivered')">Mark as Delivered</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <p>No orders in the system yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function updateStatus(orderId, status) {
+    if (confirm('Are you sure you want to update this order status?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/orders/${orderId}/update-status/`;
+        
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const csrfInput = document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = 'csrfmiddlewaretoken';
+        csrfInput.value = csrfToken;
+        
+        const statusInput = document.createElement('input');
+        statusInput.type = 'hidden';
+        statusInput.name = 'status';
+        statusInput.value = status;
+        
+        form.appendChild(csrfInput);
+        form.appendChild(statusInput);
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}
